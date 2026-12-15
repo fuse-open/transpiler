@@ -1,19 +1,18 @@
 {
   "name": "@fuse-open/transpiler",
   "version": "1.18.0",
+  "type": "module",
   "description": "JavaScript and TypeScript transpiler powered by Babel.",
   "devDependencies": {
-    "@babel/cli": "^7.29.20",
-    "@babel/core": "^7.29.20",
-    "@babel/plugin-proposal-decorators": "^7.29.17",
-    "@babel/plugin-transform-class-properties": "^7.29.17",
-    "@babel/plugin-transform-object-rest-spread": "^7.29.17",
-    "@babel/plugin-transform-optional-chaining": "^7.29.17",
-    "@babel/preset-env": "^7.29.20",
-    "@babel/preset-typescript": "^7.29.17",
-    "babel-plugin-transform-typescript-metadata": "^0.3.2",
-    "browserify": "^17.0.1",
-    "uglify-js": "^3.19.3"
+    "@babel/core": "^8.0.0",
+    "@babel/plugin-proposal-decorators": "^8.0.0",
+    "@babel/plugin-transform-class-properties": "^8.0.0",
+    "@babel/plugin-transform-object-rest-spread": "^8.0.0",
+    "@babel/plugin-transform-optional-chaining": "^8.0.0",
+    "@babel/preset-env": "^8.0.0",
+    "@babel/preset-typescript": "^8.0.0",
+    "babel-plugin-transform-typescript-metadata": "^0.4.0",
+    "esbuild": "^0.28.2"
   },
   "files": [
     "server.min.js"
@@ -21,8 +20,11 @@
   "bin": {
     "fusejs-transpiler": "bin/cli.js"
   },
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
+  },
   "scripts": {
-    "prepack": "browserify src/server.js --node --external v8 --external process --external supports-color | babel --no-babelrc --presets @babel/env | uglifyjs -c -m -o server.min.js",
+    "prepack": "esbuild src/server.js --bundle --platform=node --target=node22 --format=esm --minify --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --outfile=server.min.js",
     "start": "node src/server.js",
     "test": "node test/test.js",
     "test-min": "node test/test.js server.min.js"

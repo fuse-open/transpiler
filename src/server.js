@@ -1,14 +1,16 @@
-const babel = require("@babel/core")
-const babel_preset_env = require("@babel/preset-env")
-const babel_preset_typescript = require("@babel/preset-typescript")
-const babel_plugin_proposal_decorators = require("@babel/plugin-proposal-decorators")
-const babel_plugin_transform_class_properties = require("@babel/plugin-transform-class-properties")
-const babel_plugin_transform_object_rest_spread = require("@babel/plugin-transform-object-rest-spread")
-const babel_plugin_transform_optional_chaining = require("@babel/plugin-transform-optional-chaining")
-const babel_plugin_transform_typescript_metadata = require("babel-plugin-transform-typescript-metadata")
-const http = require("http")
+import * as babel from "@babel/core"
+import babel_preset_env from "@babel/preset-env"
+import babel_preset_typescript from "@babel/preset-typescript"
+import babel_plugin_proposal_decorators from "@babel/plugin-proposal-decorators"
+import babel_plugin_transform_class_properties from "@babel/plugin-transform-class-properties"
+import babel_plugin_transform_object_rest_spread from "@babel/plugin-transform-object-rest-spread"
+import babel_plugin_transform_optional_chaining from "@babel/plugin-transform-optional-chaining"
+import metadata from "babel-plugin-transform-typescript-metadata"
+import http from "node:http"
 
-function transpile(filename, code) {
+const babel_plugin_transform_typescript_metadata = metadata.default
+
+async function transpile(filename, code) {
     const ext = filename.split(".").pop().toLowerCase()
     const plugins = [
         // NB: plugin-transform-typescript-metadata must go before
@@ -18,7 +20,8 @@ function transpile(filename, code) {
         //     plugin-transform-class-properties!
         [
             babel_plugin_proposal_decorators, {
-            decoratorsBeforeExport: true
+            // Existing decorators and TypeScript metadata use legacy semantics.
+            version: "legacy"
         }],
         babel_plugin_transform_class_properties,
         babel_plugin_transform_object_rest_spread,
@@ -26,20 +29,22 @@ function transpile(filename, code) {
     ]
 
     if (ext == "ts") {
-        return babel.transform(code, {
+        return babel.transformAsync(code, {
             filename: filename,
+            targets: ">= 0%",
             presets: [
                 babel_preset_typescript,
-                babel_preset_env
+                [babel_preset_env, {modules: "commonjs"}]
             ],
             plugins: plugins,
             sourceMaps: "inline"
         })
     } else {
-        return babel.transform(code, {
+        return babel.transformAsync(code, {
             filename: filename,
+            targets: ">= 0%",
             presets: [
-                babel_preset_env
+                [babel_preset_env, {modules: "commonjs"}]
             ],
             plugins: plugins,
             sourceMaps: "inline"
@@ -60,7 +65,7 @@ const server = http.createServer(function(request, response) {
         chunks.push(data)
     })
 
-    request.on("end", function() {
+    request.on("end", async function() {
         try {
             const input = JSON.parse(Buffer.concat(chunks))
 
@@ -70,7 +75,7 @@ const server = http.createServer(function(request, response) {
             }
 
             response.end(JSON.stringify({
-                code: transpile(input.filename, input.code).code
+                code: (await transpile(input.filename, input.code)).code
             }))
         } catch (err) {
             response.end(JSON.stringify({

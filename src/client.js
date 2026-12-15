@@ -1,5 +1,5 @@
-const http = require("http")
-const fs = require("fs")
+import http from "node:http"
+import fs from "node:fs"
 
 if (process.argv.length != 4) {
     console.error("Usage: client.js <port> <filename>")

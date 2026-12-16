@@ -51,13 +51,27 @@ function runTests(port) {
 }
 
 // Start transpiler server.
+let started = false;
 const server = spawn("node", [
     process.argv.length > 2
         ? process.argv[2]
         : path.join(__dirname, "..", "src", "server.js")
 ]);
 
+server.stderr.pipe(process.stderr);
+server.on('error', err => {
+    console.error(err);
+    process.exitCode = 1;
+});
+server.on('exit', code => {
+    if (!started) {
+        console.error(`Transpiler server exited before listening (code ${code})`);
+        process.exitCode = 1;
+    }
+});
+
 server.stdout.on('data', data => {
+    started = true;
     // Get port from log.
     const port = data.toString().trim().split(":")[1];
 
